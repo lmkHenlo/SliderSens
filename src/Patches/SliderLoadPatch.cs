@@ -3,9 +3,9 @@ using HarmonyLib;
 
 namespace SliderSens.Patches
 {
-    // SliderOption.Initialize puts a saved value into a slider when the settings menu opens, and
-    // calls SetSensitivityValue for it. Marking that call lets SensitivitySliders.SetValue keep the
-    // saved value as it is, instead of treating it like a drag.
+    // SliderOption.Initialize puts a saved value into a slider when the settings menu sets itself
+    // up, and calls SetSensitivityValue for it. Marking that call lets SensitivitySliders.SetValue
+    // keep the saved value as it is, instead of treating it like a drag.
     [HarmonyPatch(typeof(SliderOption), nameof(SliderOption.Initialize))]
     internal static class SliderLoadPatch
     {

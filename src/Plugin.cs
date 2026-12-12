@@ -11,21 +11,20 @@ namespace SliderSens
     {
         public const string Guid = "com.slidersens";
         public const string Name = "SliderSens";
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.1";
 
         internal static ManualLogSource Log;
 
         /// <summary>True once the sensitivity patches are in, until an error turns them off.</summary>
         internal static bool Running;
 
-        // ---- Config -------------------------------------------------------
         internal static ConfigEntry<bool> Enabled;
         internal static ConfigEntry<bool> KeyboardFineAdjustSetting;
         internal static ConfigEntry<bool> GamepadFineAdjustSetting;
 
         /// <summary>
-        /// The 0.01 steps. Applied first and all together: if one fails, both are removed again and
-        /// the game keeps its own sliders.
+        /// The 0.01 steps. Applied first and all together: if any fails, every patch is removed
+        /// again and the game keeps its own sliders.
         /// </summary>
         internal static readonly PatchModule[] CorePatches =
         {
@@ -33,9 +32,12 @@ namespace SliderSens
             new PatchModule(typeof(Patches.SensitivityValuePatch), "Sensitivity sliders: 0.01 steps"),
         };
 
-        /// <summary>Holds back Unity's own Left/Right slider step while a fine step owns it.</summary>
+        /// <summary>
+        /// Holds back Unity's own Left/Right slider step while a fine step owns it. Both the arrow
+        /// keys and the gamepad need it: without it, one press could move a slider twice.
+        /// </summary>
         internal static readonly PatchModule MovePatch =
-            new PatchModule(typeof(Patches.SliderMovePatch), "Arrow keys: the game's own slider step held back");
+            new PatchModule(typeof(Patches.SliderMovePatch), "Unity's own slider step held back (arrow keys and gamepad)");
 
         /// <summary>The arrow keys on the sensitivity sliders. Optional: if it fails, only the arrow keys are off.</summary>
         internal static readonly PatchModule KeyboardPatch =
@@ -76,7 +78,7 @@ namespace SliderSens
             }
             catch (Exception e)
             {
-                log.LogError($"[FAILED] The game's sensitivity slider curve: {e.Message}");
+                log.LogError($"[FAILED] The game's sensitivity slider curve: {e}");
                 log.LogError($"{Name} is off: the game's sensitivity sliders have changed. The game keeps its own sliders.");
                 return false;
             }
@@ -113,19 +115,33 @@ namespace SliderSens
             bool moveGuard = (keyboard || gamepad) && MovePatch.TryApply(harmony, log);
 
             if (!keyboard)
+            {
                 log.LogInfo("Arrow keys off (Keyboard.FineAdjust = false).");
+            }
             else if (!moveGuard)
-                log.LogWarning("Arrow keys are off: without the patch above, one key press could move a slider twice. " +
-                               "The 0.01 steps and the rest of the mod work as before.");
+            {
+                log.LogWarning("Arrow keys are off: without the patch above, one key press could move a slider " +
+                               "twice. The 0.01 steps and the rest of the mod work as before.");
+            }
             else if (KeyboardPatch.TryApply(harmony, log))
+            {
                 KeyboardFineAdjust.IsOn = () => Running;
+            }
             else
-                log.LogWarning("Arrow keys are off: their patch failed (see [FAILED] above). The 0.01 steps and the " +
-                               "rest of the mod work as before.");
+            {
+                log.LogWarning("Arrow keys are off: their patch failed (see [FAILED] above). The 0.01 steps and " +
+                               "the rest of the mod work as before.");
+            }
 
             if (!gamepad)
             {
                 log.LogInfo("Gamepad fine steps off (Gamepad.FineAdjust = false).");
+                return;
+            }
+            if (!moveGuard)
+            {
+                log.LogWarning("Gamepad fine steps are off: without the patch above, one press could move a " +
+                               "slider twice. The 0.01 steps and the rest of the mod work as before.");
                 return;
             }
             try
@@ -134,27 +150,32 @@ namespace SliderSens
             }
             catch (Exception e)
             {
-                log.LogError($"[FAILED] {GamepadPatch.Label}: the game's menu navigation has changed ({e.Message})");
+                log.LogError($"[FAILED] {GamepadPatch.Label}: the game's menu navigation has changed: {e}");
                 log.LogWarning("Gamepad fine steps are off. The 0.01 steps and the rest of the mod work as before.");
                 return;
             }
             if (GamepadPatch.TryApply(harmony, log))
+            {
                 GamepadFineAdjust.IsOn = () => Running;
+            }
             else
+            {
                 log.LogWarning("Gamepad fine steps are off: their patch failed (see [FAILED] above). The 0.01 " +
                                "steps and the rest of the mod work as before.");
+            }
         }
 
         /// <summary>
         /// An error while the game runs: the game's own sensitivity sliders take over for the rest
-        /// of the session. Values already set stay as they are.
+        /// of the session, and the arrow keys and gamepad steps stop with them. Values already set
+        /// stay as they are.
         /// </summary>
         internal static void Stop(string label, Exception e)
         {
             if (!Running) return;
             Running = false;
             Log.LogError($"{Name} is off for this session after an error in \"{label}\"; the game's own sensitivity " +
-                         $"sliders take over: {e}");
+                         $"sliders take over, and the arrow keys and gamepad steps stop: {e}");
         }
 
         internal static void BindConfig(ConfigFile config)

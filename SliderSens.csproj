@@ -6,10 +6,7 @@
     <RootNamespace>SliderSens</RootNamespace>
     <LangVersion>9.0</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>1.0.0</Version>
-    <Authors>lmkHenlo</Authors>
-    <Company>lmkHenlo</Company>
-    <Copyright>Copyright (c) 2026 lmkHenlo</Copyright>
+    <!-- Version, author and copyright live in src/AssemblyInfo.cs (and Plugin.Version), not here. -->
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <DebugType>embedded</DebugType>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>

@@ -10,34 +10,46 @@ namespace SliderSens
 {
     /// <summary>
     /// The arrow keys on a settings menu's sensitivity sliders: Left and Right step the slider
-    /// under the mouse pointer (or, failing that, the one last clicked) by 0.01, or 0.1 with Shift.
-    /// Added to each settings menu, so it only runs while the menu is open.
+    /// under the mouse pointer (or, failing that, the selected one, usually the one last clicked)
+    /// by 0.01, or 0.1 with Shift. Added to each settings menu, so it only runs while the menu is open.
     /// </summary>
     internal sealed class KeyboardFineAdjust : MonoBehaviour
     {
-        internal const float Step = Sensitivity.FineStep;
-        internal const float ShiftStep = 0.1f;
-
-        /// <summary>Set by the plugin: the patches this needs are in, and Keyboard.FineAdjust is on.</summary>
+        /// <summary>
+        /// Set by the plugin once the patches this needs are in and Keyboard.FineAdjust is on. It
+        /// turns false again if the mod stops after an error.
+        /// </summary>
         internal static Func<bool> IsOn = () => false;
 
-        private static readonly List<KeyboardFineAdjust> Open = new List<KeyboardFineAdjust>();
+        private static readonly List<KeyboardFineAdjust> _open = new List<KeyboardFineAdjust>();
         private static bool _failed;
 
         private SettingsMenu _menu;
         private HoldRepeat _repeat;
 
+        /// <summary>
+        /// Adds the handler to <paramref name="menu"/>. The menu's sliders may not be set up yet (the
+        /// game does that in a coroutine); they're looked up when a key is pressed, so that's fine.
+        /// </summary>
         internal static void AddTo(SettingsMenu menu)
         {
             if (menu == null || menu.GetComponent<KeyboardFineAdjust>() != null) return;
             menu.gameObject.AddComponent<KeyboardFineAdjust>()._menu = menu;
         }
 
-        private void OnEnable() => Open.Add(this);
+        /// <summary>Turns the arrow keys off for the rest of the session, with one log line.</summary>
+        internal static void Fail(string where, Exception e)
+        {
+            if (_failed) return;
+            _failed = true;
+            Plugin.Log.LogError($"Arrow keys are off for this session after an error in \"{where}\": {e}");
+        }
+
+        private void OnEnable() => _open.Add(this);
 
         private void OnDisable()
         {
-            Open.Remove(this);
+            _open.Remove(this);
             _repeat.Reset();
         }
 
@@ -48,28 +60,28 @@ namespace SliderSens
             try
             {
                 Keyboard keyboard = Keyboard.current;
-                SensitivitySlider target = keyboard != null && InputManager.UsingKeyboard ? Target() : null;
+                int direction = keyboard != null && InputManager.UsingKeyboard ? Direction(keyboard) : 0;
+                // Looked up only while an arrow key is held, not every frame the menu is open.
+                SensitivitySlider target = direction != 0 ? Target() : null;
                 if (target == null)
                 {
                     _repeat.Reset();
                     return;
                 }
-                int direction = (keyboard.rightArrowKey.isPressed ? 1 : 0) - (keyboard.leftArrowKey.isPressed ? 1 : 0);
                 if (!_repeat.Tick(direction, Time.unscaledDeltaTime))
                     return;
-                float step = keyboard.shiftKey.isPressed ? ShiftStep : Step;
+                float step = keyboard.shiftKey.isPressed ? Sensitivity.CoarseStep : Sensitivity.FineStep;
                 SensitivitySliders.Step(target, direction * step, target.SnapOnKeyboard);
             }
             catch (Exception e)
             {
-                _failed = true;
-                Plugin.Log.LogError($"Keyboard fine adjustment is off for this session after an error: {e}");
+                Fail("Arrow keys: fine adjustment", e);
             }
         }
 
         /// <summary>
-        /// True while the arrow keys belong to a sensitivity slider. The game's own arrow-key step
-        /// (Unity's 10% of the slider) is held back then, on every slider, so one key press never
+        /// True while the arrow keys belong to a sensitivity slider. Unity's own arrow-key step
+        /// (10% of the slider) is held back then, on every slider, so one key press never
         /// moves two things.
         /// </summary>
         internal static bool OwnsArrowKeys()
@@ -77,11 +89,17 @@ namespace SliderSens
             if (_failed || !IsOn() || !InputManager.UsingKeyboard) return false;
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null || !(keyboard.leftArrowKey.isPressed || keyboard.rightArrowKey.isPressed)) return false;
-            foreach (KeyboardFineAdjust menu in Open)
+            foreach (KeyboardFineAdjust menu in _open)
+            {
                 if (menu.Target() != null)
                     return true;
+            }
             return false;
         }
+
+        /// <summary>1 for Right, -1 for Left, 0 for neither or both.</summary>
+        private static int Direction(Keyboard keyboard) =>
+            (keyboard.rightArrowKey.isPressed ? 1 : 0) - (keyboard.leftArrowKey.isPressed ? 1 : 0);
 
         /// <summary>The sensitivity slider under the mouse pointer, else the selected one, else null.</summary>
         private SensitivitySlider Target()

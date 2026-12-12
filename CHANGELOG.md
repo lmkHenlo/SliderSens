@@ -8,6 +8,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-11
+
+Checked against Super Battle Golf 1.5.0-850: nothing SliderSens relies on changed. The sliders, steps and settings work exactly as in 1.0.0.
+
+### Fixed
+
+- After backing out of the settings on a gamepad with a sensitivity slider selected, that slider kept Unity's own Left/Right step held back. With `Keyboard.FineAdjust = false`, the arrow keys then did nothing on it.
+- If the patch that holds back Unity's own slider step can't be applied, the gamepad steps now switch off along with the arrow keys, so one press can't move a slider twice.
+- The gamepad steps only act on a slider the game itself would move, which includes it being visible.
+- Every error is logged with its full details, including one case that logged nothing and two that logged only a short message.
+
+### Changed
+
+- The arrow keys look for the slider under the pointer only while Left or Right is held, not every frame the settings menu is open.
+- Code clean-up and corrected code comments. No change to the values, steps or settings.
+
 ## [1.0.0] - 2026-11-09
 
 ### Added

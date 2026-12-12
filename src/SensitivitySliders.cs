@@ -23,12 +23,13 @@ namespace SliderSens
 
     /// <summary>
     /// The settings menus' sensitivity sliders and what the mod does with them. A slider counts as
-    /// one as soon as the game calls <c>SliderOption.SetSensitivityValue</c> on it, which the
-    /// settings menu does for all four (mouse, mouse aim, controller, controller aim) when it opens.
+    /// one as soon as the game calls <c>SliderOption.SetSensitivityValue</c> on it, which each
+    /// settings menu does for all four (mouse, mouse aim, controller, controller aim) when it sets
+    /// itself up, once per menu, and again whenever one is moved.
     /// </summary>
     internal static class SensitivitySliders
     {
-        private static readonly List<SensitivitySlider> Known = new List<SensitivitySlider>();
+        private static readonly List<SensitivitySlider> _known = new List<SensitivitySlider>();
 
         /// <summary>The slider whose saved value the settings menu is loading (<c>SliderOption.Initialize</c>), or null.</summary>
         internal static SliderOption Loading;
@@ -48,22 +49,21 @@ namespace SliderSens
             Sensitivity.ToPosition = SliderOption.RemapValueSliderValueMiddleLinear;
         }
 
-        /// <summary>The entry for <paramref name="option"/>, created or updated with the game's arguments.</summary>
-        internal static SensitivitySlider Register(SliderOption option, float min, float max, bool snapOnKeyboard, bool snapOnGamepad)
+        /// <summary>Records <paramref name="option"/> as a sensitivity slider, with the game's latest arguments.</summary>
+        private static void Register(SliderOption option, float min, float max, bool snapOnKeyboard, bool snapOnGamepad)
         {
             SensitivitySlider entry = Find(option);
             if (entry == null)
             {
-                Known.RemoveAll(s => s.Option == null); // destroyed menus
+                _known.RemoveAll(s => s.Option == null); // destroyed menus
                 entry = new SensitivitySlider(option);
-                Known.Add(entry);
+                _known.Add(entry);
                 KeepOnOneLine(option.label);
             }
             entry.Min = min;
             entry.Max = max;
             entry.SnapOnKeyboard = snapOnKeyboard;
             entry.SnapOnGamepad = snapOnGamepad;
-            return entry;
         }
 
         /// <summary>
@@ -91,26 +91,28 @@ namespace SliderSens
             }
         }
 
+        /// <summary>The entry for <paramref name="option"/>, or null if it isn't a sensitivity slider.</summary>
         internal static SensitivitySlider Find(SliderOption option)
         {
             if (option == null) return null;
-            foreach (SensitivitySlider s in Known)
+            foreach (SensitivitySlider s in _known)
+            {
                 if (ReferenceEquals(s.Option, option))
                     return s;
+            }
             return null;
         }
 
-        internal static bool TryGet(Slider slider, out SensitivitySlider found)
+        /// <summary>The entry whose Unity slider is <paramref name="slider"/>, or null if it isn't a sensitivity slider.</summary>
+        internal static SensitivitySlider Find(Slider slider)
         {
-            found = null;
-            if (slider == null) return false;
-            foreach (SensitivitySlider s in Known)
+            if (slider == null) return null;
+            foreach (SensitivitySlider s in _known)
+            {
                 if (s.Option != null && ReferenceEquals(s.Option.Slider, slider))
-                {
-                    found = s;
-                    return true;
-                }
-            return false;
+                    return s;
+            }
+            return null;
         }
 
         /// <summary>

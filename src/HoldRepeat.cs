@@ -2,7 +2,9 @@ namespace SliderSens
 {
     /// <summary>
     /// Step-on-press, then repeat while held, with the game's own menu timings
-    /// (<c>MenuNavigation</c>: 0.4 s before the first repeat, then every 0.1 s).
+    /// (<c>MenuNavigation</c>: 0.4 s before the first repeat, then every 0.1 s). Callers pass
+    /// unscaled time on purpose, so the repeat still runs in a menu that stops game time; the
+    /// game's own repeat counts scaled time.
     /// </summary>
     internal struct HoldRepeat
     {

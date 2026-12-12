@@ -14,10 +14,10 @@ namespace SliderSens
     /// </summary>
     internal static class GamepadFineAdjust
     {
-        internal const float Step = Sensitivity.FineStep;
-        internal const float TriggerStep = 0.1f;
-
-        /// <summary>Set by the plugin: the patch is in, and Gamepad.FineAdjust is on.</summary>
+        /// <summary>
+        /// Set by the plugin once the patches this needs are in and Gamepad.FineAdjust is on. It
+        /// turns false again if the mod stops after an error.
+        /// </summary>
         internal static Func<bool> IsOn = () => false;
 
         // MenuNavigation's private fields, to hold back its own Left/Right step on a sensitivity slider.
@@ -47,7 +47,14 @@ namespace SliderSens
         }
 
         /// <summary>True while SliderSens owns Left/Right on <paramref name="slider"/>.</summary>
-        internal static bool Owns(Slider slider) => _engaged && slider != null && ReferenceEquals(slider, _slider);
+        internal static bool Owns(Slider slider) =>
+            _engaged && slider != null && ReferenceEquals(slider, _slider) && IsActive(_navigation);
+
+        /// <summary>
+        /// False once the menu that owned a slider is closed: the game only hides it, so its
+        /// navigation stops updating without being destroyed.
+        /// </summary>
+        private static bool IsActive(MenuNavigation navigation) => navigation != null && navigation.isActiveAndEnabled;
 
         /// <summary>Once a frame for every enabled <c>MenuNavigation</c>, before its own update.</summary>
         internal static void BeforeNavigationUpdate(MenuNavigation navigation)
@@ -71,22 +78,24 @@ namespace SliderSens
 
         private static void Update(MenuNavigation navigation)
         {
-            // The same checks the game makes before it moves a slider, so this only ever acts
-            // where the game itself would.
+            // The checks the game makes before it moves a slider (MenuNavigation.Update), so this
+            // only ever acts where the game itself would.
             SensitivitySlider target = null;
             Gamepad gamepad = null;
             if (navigation.CanUpdate())
             {
                 gamepad = InputManager.CurrentGamepad;
                 ControllerSelectable selected = navigation.Selected;
-                if (gamepad != null && selected != null && selected.IsSlider && selected.IsActiveAtAll &&
-                    selected.IsEffectivelyInteractable())
-                    SensitivitySliders.TryGet(selected.AsSlider, out target);
+                if (gamepad != null && selected != null && selected.IsSlider && selected.IsVisible(false) &&
+                    selected.IsActiveAtAll && selected.IsEffectivelyInteractable())
+                {
+                    target = SensitivitySliders.Find(selected.AsSlider);
+                }
             }
 
             if (target == null)
             {
-                if (ReferenceEquals(navigation, _navigation) || _navigation == null) Release();
+                if (ReferenceEquals(navigation, _navigation) || !IsActive(_navigation)) Release();
                 return;
             }
             if (!ReferenceEquals(navigation, _navigation) || !ReferenceEquals(target.Slider, _slider))
@@ -105,7 +114,7 @@ namespace SliderSens
             if (direction != 0)
                 HoldBackGameStep(navigation);
             if (_repeat.Tick(direction, Time.unscaledDeltaTime))
-                SensitivitySliders.Step(target, direction * (trigger ? TriggerStep : Step), target.SnapOnGamepad);
+                SensitivitySliders.Step(target, direction * (trigger ? Sensitivity.CoarseStep : Sensitivity.FineStep), target.SnapOnGamepad);
         }
 
         /// <summary>Left and Right as the game reads them: the left stick or the d-pad, left first.</summary>
@@ -119,6 +128,9 @@ namespace SliderSens
         /// <summary>
         /// The game counts a direction as pressed when it wasn't held last frame, or once its repeat
         /// timer runs out. Marking Left/Right as held and keeping the timer full stops both.
+        /// The timer is shared by every direction, so the game's Up/Down repeat waits too while
+        /// Left or Right is held. <see cref="HoldRepeat.FirstDelay"/> matches the game's private
+        /// <c>autoShiftStartDelay</c>.
         /// </summary>
         private static void HoldBackGameStep(MenuNavigation navigation)
         {

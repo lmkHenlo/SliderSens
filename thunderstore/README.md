@@ -1,8 +1,8 @@
 # SliderSens
 
-Adds a second decimal place to the sensitivity sliders in Super Battle Golf. Client-side: only you need it.
+Adds a second decimal place to the sensitivity sliders in Super Battle Golf.
 
-Version 1.0.0, tested on the game files of 24 October 2026 with BepInEx 5.4.23.5.
+Version 1.0.1, for Super Battle Golf 1.5.0-850 with BepInEx 5.4.23.5.
 
 ## What it does
 
@@ -61,7 +61,7 @@ Edit `BepInEx/config/com.slidersens.cfg` (in r2modman: **Config editor**), then 
 
 ## Good to know
 
-- **Tested in game** with mouse and keyboard and with a controller; not yet in VR or alongside the other mods listed below. If something doesn't work as described, please send `BepInEx/LogOutput.log`, and a screenshot if a label looks wrong.
+- **Tested in game** with mouse and keyboard and with a controller (version 1.0.0; 1.0.1 has the same steps with fixes for rare cases), not yet in VR or alongside the other mods listed below. If something doesn't work as described, please send `BepInEx/LogOutput.log`, and a screenshot if a label looks wrong.
 - **The snap to 1.00x stays.** With mouse and keyboard, the game turns anything from 0.91x to 1.39x into 1.00x, and SliderSens keeps that. The arrow keys jump straight across: from 0.90x, one press up gives 1.00x and the next 1.40x. To set a value in between, use a gamepad, and don't move that slider with the mouse afterwards.
 - **Dragging is coarser than 0.01 above 1.0x,** because the slider moves a pixel at a time. Drag close, then use the arrow keys or the gamepad.
 - **While the pointer is over a sensitivity slider,** Left and Right move that slider and nothing else.
@@ -70,7 +70,7 @@ Edit `BepInEx/config/com.slidersens.cfg` (in r2modman: **Config editor**), then 
 
 ## Compatibility
 
-- None of MaxFOVSlider, BigLobby, VCTextLobby or SBGVR changes the sensitivity sliders (checked in their code; not yet tested together in game).
+- None of LobbyEOS, LightGreen, VCTextLobby, ReConfig, Henlo's Minimap, PollingRateFix, Quickplay or SBGVR changes the sensitivity sliders (checked in their code; not yet tested together in game).
 - In VR, click a slider before using the arrow keys on it.
 - Client-side only: it changes your own settings, and sends nothing over the network.
 
