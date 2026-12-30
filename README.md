@@ -1,6 +1,6 @@
 # SliderSens
 
-[![license](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
+[![license](https://img.shields.io/badge/license-MIT--0-blue.svg?style=flat-square)](LICENSE)
 [![standard-readme compliant](https://img.shields.io/badge/readme%20style-standard-brightgreen.svg?style=flat-square)](https://github.com/RichardLitt/standard-readme)
 
 Adds a second decimal place to the sensitivity sliders in Super Battle Golf.
@@ -211,7 +211,7 @@ SliderSens.csproj                      SDK build file (references the game's DLL
 build.ps1                              SDK-free build (PowerShell 7)
 REVIEW.md                              code review findings and open risks
 CHANGELOG.md                           changes in each release
-LICENSE                                MIT license
+LICENSE                                MIT-0 license
 thunderstore/manifest.json             Thunderstore package metadata
 thunderstore/README.md                 README shown on the Thunderstore page (a short, player-facing version)
 thunderstore/icon.png                  Thunderstore package icon
@@ -254,4 +254,4 @@ If you edit this README, please follow the [standard-readme](https://github.com/
 
 ## License
 
-[MIT](LICENSE) © 2026 lmkHenlo
+[MIT-0](LICENSE) © 2026 lmkHenlo

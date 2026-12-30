@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **License:** relicensed from MIT to MIT No Attribution (`MIT-0`).
+
 ## [1.0.1] - 2026-12-11
 
 Checked against Super Battle Golf 1.5.0-850: nothing SliderSens relies on changed. The sliders, steps and settings work exactly as in 1.0.0.

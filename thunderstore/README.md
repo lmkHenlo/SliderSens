@@ -1,5 +1,7 @@
 # SliderSens
 
+[![license](https://img.shields.io/badge/license-MIT--0-blue.svg?style=flat-square)](https://github.com/lmkHenlo/SliderSens/blob/main/LICENSE)
+
 Adds a second decimal place to the sensitivity sliders in Super Battle Golf.
 
 Version 1.0.1, for Super Battle Golf 1.5.0-850 with BepInEx 5.4.23.5.
@@ -80,4 +82,4 @@ Questions and bug reports: lmkHenlo, <ps.meiisbei@gmail.com>. Please attach `Bep
 
 ## License
 
-MIT © 2026 lmkHenlo
+MIT-0 © 2026 lmkHenlo
